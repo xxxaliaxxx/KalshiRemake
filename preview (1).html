@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MockMarkets Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+  background:#0b0f17;
+  color:white;
+}
+
+header{
+  background:#121826;
+  padding:20px;
+  border-bottom:1px solid #222;
+}
+
+.logo{
+  font-size:32px;
+  font-weight:bold;
+  color:#4f8cff;
+}
+
+.wallet{
+  margin-top:10px;
+  color:#1dd75b;
+  font-size:18px;
+}
+
+.container{
+  padding:25px;
+}
+
+.controls{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:25px;
+}
+
+input{
+  background:#151b28;
+  border:none;
+  color:white;
+  padding:14px;
+  border-radius:12px;
+  min-width:280px;
+}
+
+button{
+  border:none;
+  padding:14px 18px;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.create-btn{
+  background:#4f8cff;
+  color:white;
+}
+
+.resolve-btn{
+  background:#ffb703;
+  color:black;
+}
+
+.market-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(350px,1fr));
+  gap:20px;
+}
+
+.market{
+  background:#131a28;
+  border:1px solid #29344d;
+  border-radius:20px;
+  padding:20px;
+}
+
+.market-title{
+  font-size:22px;
+  margin-bottom:15px;
+}
+
+.odds{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:15px;
+}
+
+.yes{
+  color:#1dd75b;
+}
+
+.no{
+  color:#ff5c5c;
+}
+
+.market-buttons{
+  display:flex;
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.buy-yes{
+  flex:1;
+  background:#1dd75b;
+  color:black;
+}
+
+.buy-no{
+  flex:1;
+  background:#ff5c5c;
+  color:white;
+}
+
+.chart-container{
+  margin-top:15px;
+  background:#0d1320;
+  border-radius:12px;
+  padding:10px;
+}
+
+.chat{
+  margin-top:15px;
+  background:#0d1320;
+  padding:10px;
+  border-radius:12px;
+}
+
+.chat-messages{
+  height:100px;
+  overflow-y:auto;
+  margin-bottom:10px;
+  font-size:14px;
+}
+
+.chat-input{
+  display:flex;
+  gap:8px;
+}
+
+.chat-input input{
+  flex:1;
+  min-width:0;
+}
+
+.send-btn{
+  background:#5865f2;
+  color:white;
+}
+
+.market-badge{
+  margin-bottom:12px;
+  display:inline-block;
+  background:#20293c;
+  color:#aaa;
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">MockMarkets Pro</div>
+
+  <div class="wallet">
+    Balance: $<span id="balance">1000</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="controls">
+
+    <input
+      type="text"
+      id="marketInput"
+      placeholder="Will Jake eat 3 burritos today?"
+    >
+
+    <button class="create-btn" id="createBtn">
+      Create Market
+    </button>
+
+    <button class="resolve-btn" id="resolveBtn">
+      Resolve Random Market
+    </button>
+
+  </div>
+
+  <div class="market-grid" id="marketGrid"></div>
+
+</div>
+
+<script>
+
+let balance = 1000;
+let markets = [];
+let marketCounter = 0;
+
+const defaultMarkets = [
+  "Will school get cancelled tomorrow?",
+  "Will aliens reveal themselves in 2026?",
+  "Will Tim rage quit tonight?"
+];
+
+defaultMarkets.forEach(question => {
+  addMarket(question);
+});
+
+function updateBalance(){
+  document.getElementById("balance").innerText =
+    balance.toFixed(2);
+}
+
+function createMarket(){
+
+  const input =
+    document.getElementById("marketInput");
+
+  const question = input.value.trim();
+
+  if(question === "") return;
+
+  addMarket(question);
+
+  input.value = "";
+}
+
+document
+  .getElementById("createBtn")
+  .addEventListener("click", createMarket);
+
+document
+  .getElementById("resolveBtn")
+  .addEventListener("click", resolveRandom);
+
+function addMarket(question){
+
+  const yesPrice =
+    Math.floor(Math.random()*50)+25;
+
+  const noPrice = 100 - yesPrice;
+
+  const id = marketCounter++;
+
+  const market = {
+    id,
+    question,
+    yesPrice,
+    noPrice,
+    resolved:false
+  };
+
+  markets.push(market);
+
+  const marketDiv =
+    document.createElement("div");
+
+  marketDiv.className = "market";
+
+  marketDiv.id = "market-"+id;
+
+  marketDiv.innerHTML = `
+
+    <div class="market-badge">
+      LIVE
+    </div>
+
+    <div class="market-title">
+      ${question}
+    </div>
+
+    <div class="odds">
+      <div class="yes">
+        YES ${yesPrice}¢
+      </div>
+
+      <div class="no">
+        NO ${noPrice}¢
+      </div>
+    </div>
+
+    <div class="market-buttons">
+      <button class="buy-yes">
+        Buy YES
+      </button>
+
+      <button class="buy-no">
+        Buy NO
+      </button>
+    </div>
+
+    <div>
+      YES Shares:
+      <span class="yesShares">0</span>
+      <br>
+
+      NO Shares:
+      <span class="noShares">0</span>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="chart-${id}" height="120"></canvas>
+    </div>
+
+    <div class="chat">
+
+      <div class="chat-messages"></div>
+
+      <div class="chat-input">
+
+        <input
+          type="text"
+          placeholder="Trash talk..."
+        >
+
+        <button class="send-btn">
+          Send
+        </button>
+
+      </div>
+
+    </div>
+  `;
+
+  document
+    .getElementById("marketGrid")
+    .appendChild(marketDiv);
+
+  const yesBtn =
+    marketDiv.querySelector(".buy-yes");
+
+  const noBtn =
+    marketDiv.querySelector(".buy-no");
+
+  const yesShares =
+    marketDiv.querySelector(".yesShares");
+
+  const noShares =
+    marketDiv.querySelector(".noShares");
+
+  let yesOwned = 0;
+  let noOwned = 0;
+
+  yesBtn.addEventListener("click", () => {
+
+    const cost = market.yesPrice / 100;
+
+    if(balance >= cost){
+
+      balance -= cost;
+
+      yesOwned++;
+
+      yesShares.innerText = yesOwned;
+
+      market.yesPrice =
+        Math.min(95, market.yesPrice + 2);
+
+      market.noPrice =
+        100 - market.yesPrice;
+
+      updateOdds(marketDiv, market);
+
+      updateBalance();
+    }
+  });
+
+  noBtn.addEventListener("click", () => {
+
+    const cost = market.noPrice / 100;
+
+    if(balance >= cost){
+
+      balance -= cost;
+
+      noOwned++;
+
+      noShares.innerText = noOwned;
+
+      market.noPrice =
+        Math.min(95, market.noPrice + 2);
+
+      market.yesPrice =
+        100 - market.noPrice;
+
+      updateOdds(marketDiv, market);
+
+      updateBalance();
+    }
+  });
+
+  const ctx =
+    document.getElementById("chart-"+id);
+
+  const chart = new Chart(ctx, {
+
+    type:"line",
+
+    data:{
+      labels:[1,2,3,4,5],
+      datasets:[{
+        data:[
+          market.yesPrice-3,
+          market.yesPrice+2,
+          market.yesPrice-1,
+          market.yesPrice+4,
+          market.yesPrice
+        ]
+      }]
+    },
+
+    options:{
+      plugins:{
+        legend:{
+          display:false
+        }
+      },
+
+      scales:{
+        x:{display:false},
+        y:{display:false}
+      }
+    }
+  });
+
+  setInterval(() => {
+
+    if(market.resolved) return;
+
+    const move =
+      Math.floor(Math.random()*7)-3;
+
+    market.yesPrice =
+      Math.max(
+        5,
+        Math.min(
+          95,
+          market.yesPrice + move
+        )
+      );
+
+    market.noPrice =
+      100 - market.yesPrice;
+
+    updateOdds(marketDiv, market);
+
+    const data =
+      chart.data.datasets[0].data;
+
+    data.push(market.yesPrice);
+
+    if(data.length > 10){
+      data.shift();
+    }
+
+    chart.update();
+
+  }, 2500);
+
+  const sendBtn =
+    marketDiv.querySelector(".send-btn");
+
+  const chatInput =
+    marketDiv.querySelector(".chat-input input");
+
+  const chatMessages =
+    marketDiv.querySelector(".chat-messages");
+
+  sendBtn.addEventListener("click", () => {
+
+    const text = chatInput.value.trim();
+
+    if(text === "") return;
+
+    const msg =
+      document.createElement("div");
+
+    msg.innerHTML =
+      "<b>You:</b> " + text;
+
+    chatMessages.appendChild(msg);
+
+    setTimeout(() => {
+
+      const bot =
+        document.createElement("div");
+
+      const responses = [
+        "100% YES",
+        "paper hands",
+        "this market is cooked",
+        "BUY NOW",
+        "insider info says NO"
+      ];
+
+      bot.innerHTML =
+        "<b>TraderBot:</b> " +
+        responses[
+          Math.floor(Math.random()*responses.length)
+        ];
+
+      chatMessages.appendChild(bot);
+
+      chatMessages.scrollTop =
+        chatMessages.scrollHeight;
+
+    }, 700);
+
+    chatInput.value = "";
+
+  });
+
+}
+
+function updateOdds(marketDiv, market){
+
+  marketDiv.querySelector(".yes")
+    .innerText =
+      "YES " + market.yesPrice + "¢";
+
+  marketDiv.querySelector(".no")
+    .innerText =
+      "NO " + market.noPrice + "¢";
+}
+
+function resolveRandom(){
+
+  const unresolved =
+    markets.filter(m => !m.resolved);
+
+  if(unresolved.length === 0) return;
+
+  const market =
+    unresolved[
+      Math.floor(Math.random()*unresolved.length)
+    ];
+
+  market.resolved = true;
+
+  const marketDiv =
+    document.getElementById(
+      "market-"+market.id
+    );
+
+  const badge =
+    marketDiv.querySelector(".market-badge");
+
+  const yesWon = Math.random() > 0.5;
+
+  badge.innerText =
+    yesWon ? "YES WON" : "NO WON";
+
+  badge.style.background =
+    yesWon ? "#1dd75b" : "#ff5c5c";
+}
+
+</script>
+
+</body>
+</html>
